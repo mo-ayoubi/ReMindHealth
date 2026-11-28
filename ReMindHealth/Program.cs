@@ -41,9 +41,9 @@ if (string.IsNullOrEmpty(connectionString))
 
             Console.WriteLine($"Using DATABASE_URL environment variable");
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            Console.WriteLine($"Error parsing DATABASE_URL: {ex.Message}");
+            Console.WriteLine("Error parsing DATABASE_URL: expected format postgres://user:password@host:port/database");
         }
     }
 }

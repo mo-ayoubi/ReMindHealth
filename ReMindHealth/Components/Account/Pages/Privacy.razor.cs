@@ -5,6 +5,8 @@ namespace ReMindHealth.Components.Account.Pages;
 
 public partial class Privacy
 {
+    [Inject] private ILogger<Privacy> Logger { get; set; } = default!;
+
     private bool check1 = false;
     private bool check2 = false;
     private bool check3 = false;
@@ -45,7 +47,7 @@ public partial class Privacy
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error accepting privacy: {ex.Message}");
+            Logger.LogError(ex, "Error accepting privacy policy");
         }
     }
 }

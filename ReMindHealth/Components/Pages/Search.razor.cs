@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using ReMindHealth.Application.Services.Implementation.External;
 
@@ -5,6 +6,8 @@ namespace ReMindHealth.Components.Pages
 {
     public partial class Search
     {
+        [Inject] private ILogger<Search> Logger { get; set; } = default!;
+
         private string searchQuery = "";
         private bool isSearching = false;
         private bool hasSearched = false;
@@ -26,7 +29,7 @@ namespace ReMindHealth.Components.Pages
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Search error: {ex.Message}");
+                Logger.LogError(ex, "Error during disease search");
                 hasSearched = true;
             }
             finally

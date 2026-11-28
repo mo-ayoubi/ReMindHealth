@@ -9,6 +9,8 @@ namespace ReMindHealth.Components.Pages
 {
     public partial class Dashboard
     {
+        [Inject] private ILogger<Dashboard> Logger { get; set; } = default!;
+
         private string greeting = "";
         private bool isLoading = true;
         private List<Conversation> recentConversations = new();
@@ -67,7 +69,7 @@ namespace ReMindHealth.Components.Pages
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error loading dashboard: {ex.Message}");
+                Logger.LogError(ex, "Error loading dashboard");
             }
             finally
             {

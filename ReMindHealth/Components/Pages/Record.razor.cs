@@ -8,6 +8,8 @@ namespace ReMindHealth.Components.Pages
 {
     public partial class Record : IDisposable
     {
+        [Inject] private ILogger<Record> Logger { get; set; } = default!;
+
         [Inject] private IJSRuntime JS { get; set; } = default!;
         [Inject] private IConversationService ConversationService { get; set; } = default!;
         [Inject] private NavigationManager NavigationManager { get; set; } = default!;
@@ -38,7 +40,7 @@ namespace ReMindHealth.Components.Pages
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"ERROR in OnAfterRenderAsync: {ex.Message}");
+                    Logger.LogError(ex, "Error initializing audio recorder");
                 }
             }
         }
@@ -180,7 +182,7 @@ namespace ReMindHealth.Components.Pages
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[ProcessRecording] Error: {ex.Message}");
+                Logger.LogError(ex, "Error processing recording");
 
                 NotificationService.Notify(
                     NotificationSeverity.Error,
@@ -236,7 +238,7 @@ namespace ReMindHealth.Components.Pages
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[StartProcessing] Error: {ex.Message}");
+                Logger.LogError(ex, "Error starting conversation processing");
                 NotificationService.Notify(
                     NotificationSeverity.Error,
                     "Fehler",

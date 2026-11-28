@@ -2,6 +2,7 @@
 @attribute [Authorize]
 @inject NavigationManager NavigationManager
 @inject IUserService UserService
+@inject ILogger<PrivacyConsent> Logger
 @rendermode InteractiveServer
 
 
@@ -70,12 +71,12 @@
             }
             else
             {
-                Console.WriteLine("Failed to save consent");
+                Logger.LogWarning("Failed to save privacy consent");
             }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error saving consent: {ex.Message}");
+            Logger.LogError(ex, "Error saving privacy consent");
         }
     }
 }

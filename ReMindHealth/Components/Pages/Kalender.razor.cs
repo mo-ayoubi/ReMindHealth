@@ -5,6 +5,8 @@ using ReMindHealth.Domain.Models;
 namespace ReMindHealth.Components.Pages;
 public partial class Kalender
 {
+    [Inject] private ILogger<Kalender> Logger { get; set; } = default!;
+
     [Inject] private NavigationManager NavigationManager { get; set; } = default!;
     [Inject] private IAppointmentService AppointmentService { get; set; } = default!;
     [Inject] private IUserService UserService { get; set; } = default!;
@@ -33,7 +35,7 @@ public partial class Kalender
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error loading appointments: {ex.Message}");
+            Logger.LogError(ex, "Error loading appointments");
             errorMessage = "Fehler beim Laden der Termine";
         }
         finally
@@ -103,7 +105,7 @@ public partial class Kalender
         catch (Exception ex)
         {
             errorMessage = $"Fehler beim Speichern: {ex.Message}";
-            Console.WriteLine($"Error saving appointment: {ex.Message}");
+            Logger.LogError(ex, "Error saving appointment");
         }
     }
 
@@ -183,7 +185,7 @@ public partial class Kalender
         catch (Exception ex)
         {
             errorMessage = $"Fehler beim Aktualisieren: {ex.Message}";
-            Console.WriteLine($"Error updating appointment: {ex.Message}");
+            Logger.LogError(ex, "Error updating appointment");
         }
     }
 
@@ -216,7 +218,7 @@ public partial class Kalender
         catch (Exception ex)
         {
             errorMessage = $"Fehler beim Löschen: {ex.Message}";
-            Console.WriteLine($"Error deleting appointment: {ex.Message}");
+            Logger.LogError(ex, "Error deleting appointment");
         }
     }
 }

@@ -6,6 +6,8 @@ namespace ReMindHealth.Components.Pages
 {
     public partial class Summaries
     {
+        [Inject] private ILogger<Summaries> Logger { get; set; } = default!;
+
         [Inject] private NavigationManager NavigationManager { get; set; } = default!;
         [Inject] private IConversationService ConversationService { get; set; } = default!;
 
@@ -47,7 +49,7 @@ namespace ReMindHealth.Components.Pages
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error loading conversations: {ex.Message}");
+                Logger.LogError(ex, "Error loading conversations");
             }
             finally
             {
@@ -79,7 +81,7 @@ namespace ReMindHealth.Components.Pages
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error toggling favorite: {ex.Message}");
+                Logger.LogError(ex, "Error toggling favorite");
                 // Revert on error
                 conversation.IsFavorite = !conversation.IsFavorite;
             }
