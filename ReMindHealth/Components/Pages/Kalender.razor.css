@@ -1,0 +1,448 @@
+
+.app-frame {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100dvh;
+  background-color: #f9fafc;
+}
+
+.home-container {
+  background-color: #ffffff;
+    border-radius: 2rem;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    width: 100%;
+    max-width: 430px;
+    height: 90dvh; 
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start; 
+    align-items: stretch;
+    text-align: left;
+    padding: 2rem 1.5rem;
+    overflow: hidden;
+    gap: 1rem;
+    font-family: "Segoe UI", system-ui, sans-serif;
+
+}
+.termin-item.overdue {
+    border-color: #ff4d4d;
+    background: #ffe5e5;
+}
+
+.termin-item.today {
+    border-color: #ff9800;
+    background: #fff3e0;
+}
+
+.termin-item.soon {
+    border-color: #2196f3;
+    background: #e3f2fd;
+}
+
+.termin-item.future {
+    border-color: #4caf50;
+    background: #e8f5e9;
+}
+
+
+/* Kalender Page Styles */
+
+.header-with-back {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.zurueck-wrapper {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+}
+
+.zurueck-button {
+    width: 30px;
+    height: 30px;
+}
+
+.greeting {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #333;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+        text-align: center;
+
+}
+
+.loading-state,
+.no-appointments {
+    text-align: center;
+    padding: 3rem 1rem;
+}
+
+    .no-appointments p {
+        margin: 0.5rem 0;
+        color: #666;
+        font-size: 1rem;
+    }
+
+.primary-button {
+    background: #007bff;
+    color: white;
+    border: none;
+    padding: 0.75rem 1.5rem;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 500;
+    cursor: pointer;
+    margin-top: 1rem;
+    transition: background 0.3s ease;
+}
+
+    .primary-button:hover {
+        background: #0056b3;
+    }
+
+/* Termin List */
+.termin-list {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0; /* wichtig bei flexbox */
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+    overflow-y: auto;
+    scrollbar-gutter: stable both-edges;
+    padding: 0.5rem;
+    padding-right: 12px; /* iOS Fix */
+}
+
+.termin-item {
+    background: white;
+    border: 2px solid #e0e0e0;
+    border-radius: 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    padding: 1rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+    .termin-item:hover {
+        border-color: #007bff;
+        box-shadow: 0 2px 8px rgba(0, 123, 255, 0.1);
+        transform: translateX(4px);
+    }
+
+    .termin-item.active {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-color: #667eea;
+        color: white;
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    }
+
+.termin-date {
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.termin-time {
+    font-size: 1.1rem;
+    font-weight: 700;
+    opacity: 0.9;
+}
+
+/* Termin Detail */
+.termin-detail {
+    background: white;
+    border-radius: 16px;
+    padding: 1rem;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+    margin-top: 1.5rem;
+
+    max-height: 200px;   /* Card bleibt gleich groß */
+    overflow-y: auto;    /* Inhalt scrollt */
+    flex-shrink: 0;      /* verhindert, dass die Card wächst */
+    
+}
+
+
+.no-info {
+    text-align: center;
+    padding: 2rem;
+    color: #666;
+}
+
+    .no-info i {
+        font-size: 3rem;
+        color: #ccc;
+        margin-bottom: 1rem;
+    }
+
+    .no-info p {
+        margin: 0.5rem 0;
+        font-size: 0.95rem;
+    }
+
+    .no-info .hint {
+        font-size: 0.85rem;
+        color: #999;
+        margin-top: 0.5rem;
+    }
+
+.termin-info {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+
+    .termin-info h4 {
+        margin: 0;
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #333;
+    }
+
+    .termin-info p {
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: #555;
+        font-size: 1rem;
+    }
+
+        .termin-info p i {
+            color: #667eea;
+            font-size: 1.1rem;
+        }
+
+.termin-zeit {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #333;
+}
+
+.termin-adresse {
+    color: #666;
+    line-height: 1.5;
+}
+
+.termin-beschreibung {
+    background: #f8f9fa;
+    padding: 1rem;
+    border-radius: 8px;
+    color: #555;
+    line-height: 1.6;
+    margin-top: 0.5rem;
+}
+
+.termin-teilnehmer {
+    font-style: italic;
+    color: #666;
+}
+
+.termin-dauer {
+    font-weight: 500;
+    color: #667eea;
+}
+
+/* Scrollbar Styling */
+.termin-list::-webkit-scrollbar {
+    width: 8px;
+}
+
+.termin-list::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 10px;
+}
+
+.termin-list::-webkit-scrollbar-thumb {
+    background: #667eea;
+    border-radius: 10px;
+}
+
+    .termin-list::-webkit-scrollbar-thumb:hover {
+        background: #764ba2;
+    }
+
+.termin-actions {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    justify-content: flex-end;
+}
+
+.btn-edit, .btn-delete {
+    padding: 8px 12px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.2s;
+}
+
+.btn-edit {
+    background-color: #0d6efd;
+    color: white;
+}
+
+    .btn-edit:hover {
+        background-color: #0b5ed7;
+    }
+
+.btn-delete {
+    background-color: #dc3545;
+    color: white;
+}
+
+    .btn-delete:hover {
+        background-color: #bb2d3b;
+    }
+
+.termin-header-row {
+    display: flex;
+    align-items: flex-start;     /* sorgt dafür, dass Icon und Buttons vertikal zentriert sind */
+    justify-content: space-between;
+    margin-bottom: 1rem;
+}
+
+
+.termin-icon i {
+    font-size: 2rem;
+    color: #667eea;
+    transform: translateY(-10px); /* höher */
+}
+
+
+.btn-danger {
+    background-color: #dc3545;
+    color: white;
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+    .btn-danger:hover {
+        background-color: #bb2d3b;
+    }
+
+.modal-small {
+    max-width: 400px;
+}
+
+.warning-text {
+    color: #dc3545;
+    font-size: 14px;
+    margin-top: 8px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .termin-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+    }
+
+    .termin-detail {
+        padding: 1.5rem;
+    }
+
+    .termin-info h4 {
+        font-size: 1.25rem;
+    }
+}
+
+/* Animation for active termin */
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.termin-detail {
+    animation: slideIn 0.3s ease-out;
+}
+/* Overlay */
+.modal-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.35);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 2rem; /* optional, passt zum Frame */
+}
+
+/* Modal Box */
+.modal-content {
+    background: #fff;
+    padding: 1.2rem;
+    border-radius: 14px;
+    width: 90%;
+    max-width: 420px;
+}
+
+/* Header */
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.close-btn {
+    background: none;
+    border: none;
+    font-size: 1.2rem;
+    cursor: pointer;
+}
+
+/* Body */
+.form-group {
+    margin-bottom: 0.9rem;
+}
+
+.form-control {
+    border-radius: 8px;
+}
+
+/* Footer */
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.6rem;
+    margin-top: 1rem;
+}
+
+.btn-primary {
+    background: #667eea;
+    color: #fff;
+    border: none;
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+}
+
+.btn-secondary {
+    background: #e0e0e0;
+    border: none;
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+}
+

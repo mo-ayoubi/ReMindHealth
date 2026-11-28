@@ -1,0 +1,64 @@
+@page "/record"
+@attribute [Authorize]
+@inject NotificationService NotificationService
+@rendermode InteractiveServer
+@layout AppLayout
+<RadzenNotification/>
+<div class="app-frame">
+    <div class="record-container">
+
+        <div class="header-with-back">
+            <button class="zurueck-wrapper" @onclick='() => NavigationManager.NavigateTo("/dashboard")'>
+                <img src="images/backbutton.png" alt="Zurück" class="zurueck-button" />
+            </button>
+            <h2>Neue Aufnahme</h2>
+            <div class="status-indicator">
+                <span class="status-dot @(isRecording ? "recording" : "ready")"></span>
+                <span class="status-text">@(isRecording ? "Aufnahme läuft" : "Bereit")</span>
+            </div>
+        </div>
+
+        <div class="recording-controls">
+            <button class="recording-button @(isRecording ? "recording" : "ready")"
+                    @onclick="ToggleRecording">
+                <i class="icon @(isRecording ? "stop" : "mic")"></i>
+                <span>@(isRecording ? "Stoppen" : "Aufnehmen")</span>
+            </button>
+
+            <div class="recording-info">
+                <div class="info-item">
+                    <div class="info-value">@recordingDuration</div>
+                    <div class="info-label">Dauer</div>
+                </div>
+                
+                <div class="info-item">
+                    <div class="info-value">DE</div>
+                    <div class="info-label">Sprache</div>
+                </div>
+            </div>
+        </div>
+
+        @if (showTranscriptionReview)
+        {
+            <div class="transcription-review">
+                <label>Transkribierter Text (bearbeitbar)</label>
+                <textarea @bind="transcriptionText"
+                          placeholder="Transkription wird geladen..."
+                          rows="8"></textarea>
+
+                <div class="action-buttons">
+                    <button class="btn btn-success" @onclick="StartProcessing">
+                        <i class="icon-check"></i>
+                        Verarbeitung starten
+                    </button>
+                    <button class="btn btn-cancel" @onclick="CancelProcessing">
+                        <i class="icon-close"></i>
+                        Abbrechen
+                    </button>
+                </div>
+            </div>
+        }
+
+    </div>
+
+</div>

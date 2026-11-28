@@ -1,0 +1,73 @@
+﻿@page "/dashboard"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@layout AppLayout
+<div class="app-frame">
+    <div class="home-container">
+        <div class="dashboard-header">
+            <h2 class="greeting">@greeting</h2>
+            <button class="settings-icon" @onclick="@(() => NavigateTo("/Account/Manage"))" title="Kontoeinstellungen">
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+            </button>
+        </div>
+        <!-- Grid mit 4 Features -->
+        <div class="button-grid">
+            <div class="feature-card" @onclick="@(() => NavigateTo("/privacy-consent"))">
+               <img src="images/aufnahmen.png" alt="Aufnahmen" class="feature-icon" />
+                <p>Aufnahmen</p>
+            </div>
+            <div class="feature-card" @onclick="@(() => NavigateTo("/Search"))">
+                <img src="images/krankheiten_suchen.png" alt="Krankheiten suchen" class="feature-icon" />
+                <p>Krankheiten<br />suchen</p>
+            </div>
+            <div class="feature-card" @onclick="@(() => NavigateTo("/Kalender"))">
+                <img src="images/kalender.png" alt="Termine" class="feature-icon" />
+                <p>Termine</p>
+            </div>
+            <div class="feature-card" @onclick="@(() => NavigateTo("/Summaries"))">
+                <img src="images/zusammenfassung.png" alt="Zusammenfassungen" class="feature-icon" />
+                <p>Zusammenfassungen</p>
+            </div>
+        </div>
+
+        <!-- Letzte Zusammenfassungen -->
+        <div class="summary-section">
+            <h3>Letzte Zusammenfassungen</h3>
+
+            @if (isLoading)
+            {
+                <div class="loading-state">
+                    <p>Lade Zusammenfassungen...</p>
+                </div>
+            }
+            else if (!recentConversations.Any())
+            {
+                <div class="no-summaries">
+                    <p>Noch keine Zusammenfassungen vorhanden.</p>
+                    <p>Erstellen Sie Ihre erste Aufnahme!</p>
+                </div>
+            }
+            else
+            {
+                @foreach (var conversation in recentConversations)
+                {
+                    <div class="summary-card" @onclick="() => NavigateToConversation(conversation.ConversationId)">
+                        <img src="images/brain.png" alt="Icon" class="summary-icon" />
+                        <div class="summary-info">
+                            <p class="summary-title">@conversation.Title</p>
+                            <p class="summary-date">@conversation.RecordedAt.ToLocalTime().ToString("dd MMM yyyy")</p>
+                            @if (!string.IsNullOrEmpty(conversation.Summary))
+                            {
+                                <p class="summary-preview">@(conversation.Summary.Length > 80 ? conversation.Summary.Substring(0, 80) + "..." : conversation.Summary)</p>
+                            }
+                        </div>
+                        <span class="summary-arrow">›</span>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>

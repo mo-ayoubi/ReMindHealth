@@ -1,0 +1,342 @@
+
+.app-frame {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    background-color: #f9fafc;
+    padding: 1rem;
+}
+
+.search-container {
+    background-color: #ffffff;
+    border-radius: 2rem;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    width: 100%;
+    max-width: 430px;
+    height: 90vh; 
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start; 
+    align-items: stretch;
+    text-align: left;
+    padding: 2rem 1.5rem;
+    overflow-y: auto;
+    gap: 1rem;
+    font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+.header-with-back {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+
+.header-with-back {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.zurueck-wrapper {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0.3rem; /* etwas Luft */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+
+.zurueck-button {
+    width: 34px;
+    height: 34px;
+}
+
+.page-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #333;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    text-align: center;
+
+    
+} 
+
+.header-spacer { 
+    width: 24px; /* gleiche Breite wie der Pfeil */ 
+}
+
+.search-box {   
+  display: grid;
+  grid-template-columns: 1fr auto; 
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 600px;    
+  margin: 0;           
+}
+
+
+.search-input {
+  width: 100%;
+  padding: 0.9rem 1rem;            
+  border: 1px solid #e5e7eb;         
+  border-radius: 12px;               
+  font-size: 1rem;
+  color: #111827;
+  background-color: #fff;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08); /* etwas tieferer Schatten */
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+
+}
+    .search-input:focus {
+        outline: none;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+        transform: translateY(-2px);
+    }
+
+    .search-input::placeholder {
+        color: #999;
+    }
+  
+.search-button {
+   
+  padding: 0.9rem 1.1rem;
+  background-color: #0078D4;  /* kräftiges Blau (ähnlich Fluent) */
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+  transition: background-color 0.2s ease, transform 0.1s ease;
+  white-space: nowrap;
+
+}
+
+    .search-button:hover:not(:disabled) {
+        background: #f8f9fa;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+    }
+
+    .search-button:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+    }
+
+/* Loading State */
+.loading-state {
+    background: white;
+    border-radius: 20px;
+    padding: 3rem;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+}
+
+.spinner {
+    width: 60px;
+    height: 60px;
+    border: 6px solid #f3f3f3;
+    border-top: 6px solid #667eea;
+    border-radius: 50%;
+    margin: 0 auto 1.5rem;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+.loading-state p {
+    color: #666;
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+/* Result Container */
+.result-container {
+    background: white;
+    border-radius: 20px;
+    padding: 2.5rem;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+    animation: fadeIn 0.5s ease-in;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Result Header */
+.result-header {
+    border-bottom: 3px solid #667eea;
+    padding-bottom: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+    .result-header h3 {
+        margin: 0;
+        font-size: 2rem;
+        font-weight: 700;
+        color: #333;
+    }
+
+/* Result Sections */
+.result-section {
+    margin-bottom: 2rem;
+    padding: 1.5rem;
+    background: #f8f9fa;
+    border-radius: 12px;
+    border-left: 4px solid #667eea;
+}
+
+    .result-section.important {
+        background: #fff3cd;
+        border-left-color: #ffc107;
+    }
+
+    .result-section h4 {
+        margin: 0 0 1rem 0;
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: #333;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .result-section p {
+        margin: 0;
+        color: #555;
+        line-height: 1.8;
+        font-size: 1.05rem;
+    }
+
+    .result-section ul {
+        margin: 0;
+        padding-left: 1.5rem;
+        list-style: none;
+    }
+
+        .result-section ul li {
+            position: relative;
+            padding-left: 1.5rem;
+            margin-bottom: 0.75rem;
+            color: #555;
+            line-height: 1.6;
+            font-size: 1.05rem;
+        }
+
+            .result-section ul li::before {
+                content: "▸";
+                position: absolute;
+                left: 0;
+                color: #667eea;
+                font-weight: bold;
+            }
+
+/* Disclaimer */
+.disclaimer {
+    background: linear-gradient(135deg, #fff3cd 0%, #ffe69c 100%);
+    border: 2px solid #ffc107;
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-top: 2rem;
+    text-align: center;
+}
+
+    .disclaimer strong {
+        display: block;
+        font-size: 1.2rem;
+        color: #856404;
+        margin-bottom: 0.5rem;
+    }
+
+.disclaimer {
+    color: #856404;
+    line-height: 1.6;
+}
+
+/* No Results */
+.no-results {
+    background: white;
+    border-radius: 20px;
+    padding: 3rem;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+}
+
+    .no-results p {
+        color: #666;
+        font-size: 1.1rem;
+        margin: 0;
+    }
+
+/* Responsive */
+@media (max-width: 768px) {
+    .page-title {
+        font-size: 1.8rem;
+    }
+
+    .search-box {
+        flex-direction: column;
+    }
+
+    .search-button {
+        width: 100%;
+        padding: 1rem;
+    }
+
+    .result-container {
+        padding: 1.5rem;
+    }
+
+    .result-header h3 {
+        font-size: 1.5rem;
+    }
+
+    .result-section {
+        padding: 1rem;
+    }
+
+        .result-section h4 {
+            font-size: 1.1rem;
+        }
+
+    .zurueck-wrapper {
+        top: 1rem;
+        left: 1rem;
+    }
+}
+
+/* Smooth Scrolling */
+html {
+    scroll-behavior: smooth;
+}
+
+/* Selection Color */
+::selection {
+    background: #667eea;
+    color: white;
+}

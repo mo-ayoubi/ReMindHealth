@@ -1,0 +1,227 @@
+﻿@page "/summaries"
+@attribute [Authorize]
+@using ReMindHealth.Components.Layout
+@rendermode InteractiveServer
+@layout AppLayout
+
+<div class="app-frame">
+    <div class="home-container">
+        <div class="header-with-back">
+            <button class="zurueck-wrapper" @onclick='() => NavigationManager.NavigateTo("/dashboard")'>
+                <img src="images/backbutton.png" alt="Zurück" class="zurueck-button" />
+            </button>
+                                <div class="header-spacer"></div>
+
+            <h2 class="greeting">Zusammenfassungen</h2>
+
+        </div>
+
+        <div class="filter-controls">
+            <button class="filter-button @(showOnlyFavorites ? "active" : "")"
+                    @onclick="() => showOnlyFavorites = !showOnlyFavorites">
+                <i class="bi bi-star-fill"></i>
+                @(showOnlyFavorites ? "Alle anzeigen" : "Nur Favoriten")
+            </button>
+        </div>
+
+        @if (isLoading)
+        {
+            <div class="loading-state">
+                <p>Lade Zusammenfassungen...</p>
+            </div>
+        }
+        else if (!FilteredConversations.Any())
+        {
+            <div class="no-summaries">
+                @if (showOnlyFavorites)
+                {
+                    <p>Keine favorisierten Zusammenfassungen vorhanden.</p>
+                    <button class="primary-button" @onclick="() => showOnlyFavorites = false">
+                        Alle anzeigen
+                    </button>
+                }
+                else
+                {
+                    <p>Noch keine Zusammenfassungen vorhanden.</p>
+                    <p>Erstellen Sie Ihre erste Aufnahme!</p>
+                    <button class="primary-button" @onclick="@(() => NavigationManager.NavigateTo("/record"))">
+                        Jetzt aufnehmen
+                    </button>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="summary-list">
+                @foreach (var conversation in FilteredConversations)
+                {
+                    <div class="conversation-card @(selectedConversation?.ConversationId == conversation.ConversationId ? "selected" : "")"
+                         @onclick="@(() => SelectConversation(conversation))">
+                        <div class="conversation-header">
+                            <div class="conversation-icon">
+                                <img src="images/brain.png" alt="Icon" />
+                            </div>
+                            <div class="conversation-info">
+                                <h4 class="conversation-title">@conversation.Title</h4>
+                                <p class="conversation-date">@conversation.RecordedAt.ToString(format: "dd. MMM yyyy, HH:mm")</p>
+                            </div>
+                            <button class="favorite-button" @onclick="() => ToggleFavorite(conversation)" @onclick:stopPropagation="true">
+                                <i class="bi bi-star@(conversation.IsFavorite ? "-fill" : "")"
+                                   style="color: @(conversation.IsFavorite ? "#ffc107" : "#ccc");"></i>
+                            </button>
+                            <span class="status-badge @conversation.ProcessingStatus.ToLower()">
+                                @GetStatusText(conversation.ProcessingStatus)
+                            </span>
+                        </div>
+
+                        @if (selectedConversation?.ConversationId == conversation.ConversationId)
+                        {
+                            <div class="conversation-details">
+                                @if (!string.IsNullOrEmpty(conversation.Summary))
+                                {
+                                    <div class="detail-section">
+                                        <h5>Zusammenfassung</h5>
+                                        <p>@conversation.Summary</p>
+                                    </div>
+                                }
+
+                                @if (!string.IsNullOrEmpty(conversation.TranscriptionText))
+                                {
+                                    <div class="detail-section">
+                                        <h5>Transkription</h5>
+                                        <p class="transcription-text">@conversation.TranscriptionText</p>
+                                    </div>
+                                }
+
+                                @if (conversationDetails != null)
+                                {
+                                    @if (conversationDetails.ExtractedAppointments.Any())
+                                    {
+                                        <div class="detail-section">
+                                            <h5>Termine (@conversationDetails.ExtractedAppointments.Count)</h5>
+                                            @foreach (var appointment in conversationDetails.ExtractedAppointments)
+                                            {
+                                                <div class="extracted-item">
+                                                    <strong>@appointment.Title</strong>
+                                                    <p>@appointment.AppointmentDateTime.ToLocalTime().ToString("dd. MMM yyyy, HH:mm")</p>
+                                                    @if (!string.IsNullOrEmpty(appointment.Location))
+                                                    {
+                                                        <p>📍 @appointment.Location</p>
+                                                    }
+                                                    @if (!string.IsNullOrEmpty(appointment.Description))
+                                                    {
+                                                        <p>@appointment.Description</p>
+                                                    }
+                                                </div>
+                                            }
+                                        </div>
+                                    }
+
+                                    @if (conversationDetails.ExtractedTasks.Any())
+                                    {
+                                        <div class="detail-section">
+                                            <h5>Aufgaben (@conversationDetails.ExtractedTasks.Count)</h5>
+                                            @foreach (var task in conversationDetails.ExtractedTasks)
+                                            {
+                                                <div class="extracted-item">
+                                                    <strong>@task.Title</strong>
+                                                    @if (task.DueDate.HasValue)
+                                                    {
+                                                        <p>Fällig: @task.DueDate.Value.ToLocalTime().ToString("dd. MMM yyyy")</p>
+                                                    }
+                                                    @if (!string.IsNullOrEmpty(task.Description))
+                                                    {
+                                                        <p>@task.Description</p>
+                                                    }
+                                                    <span class="priority-badge @task.Priority.ToLower()">@task.Priority</span>
+                                                </div>
+                                            }
+                                        </div>
+                                    }
+
+                                    @if (conversationDetails.ExtractedNotes.Any())
+                                    {
+                                        <div class="detail-section">
+                                            <h5>Notizen (@conversationDetails.ExtractedNotes.Count)</h5>
+                                            @foreach (var note in conversationDetails.ExtractedNotes)
+                                            {
+                                                <div class="extracted-item @(note.Content.Contains("--- Krankheitsinformationen ---") ? "disease-note" : "")">
+
+                                                    @if (note.Content.Contains("--- Krankheitsinformationen ---"))
+                                                    {
+                                                        var diseaseData = ParseDiseaseInfo(note.Content);
+
+                                                        if (!string.IsNullOrEmpty(diseaseData.RegularContent))
+                                                        {
+                                                            <p>@diseaseData.RegularContent</p>
+                                                        }
+
+                                                        if (diseaseData.HasDiseaseInfo)
+                                                        {
+                                                            <div class="disease-info-section">
+                                                                <div class="disease-info-header">
+                                                                    <i class="bi bi-clipboard2-pulse-fill"></i>
+                                                                    <span>Krankheitsinformationen</span>
+                                                                </div>
+
+                                                                @if (!string.IsNullOrEmpty(diseaseData.Description))
+                                                                {
+                                                                    <div class="disease-field">
+                                                                        <div class="field-label">
+                                                               
+                                                                            <strong>Beschreibung</strong>
+                                                                        </div>
+                                                                        <p>@diseaseData.Description</p>
+                                                                    </div>
+                                                                }
+                                                                @if (diseaseData.WhenToSeeDoctor.Any())
+                                                                {
+                                                                    <div class="disease-field warning-field">
+                                                                        <div class="field-label">
+                                                                     
+                                                                            <strong>Wann zum Arzt</strong>
+                                                                        </div>
+                                                                        <ul class="disease-list">
+                                                                            @foreach (var when in diseaseData.WhenToSeeDoctor.Take(2))
+                                                                            {
+                                                                                <li>@when</li>
+                                                                            }
+                                                                        </ul>
+                                                                    </div>
+                                                                }
+                                                                @if (diseaseData.Symptoms.Any())
+                                                                {
+                                                                    <div class="disease-field">
+                                                                        <div class="field-label">
+      
+                                                                            <strong>Häufige Symptome</strong>
+                                                                        </div>
+                                                                        <ul class="disease-list">
+                                                                            @foreach (var symptom in diseaseData.Symptoms.Take(3))
+                                                                            {
+                                                                                <li>@symptom</li>
+                                                                            }
+                                                                         @*    @if (diseaseData.Symptoms.Count > 3)
+                                                                            {
+                                                                                <li class="more-info">und @(diseaseData.Symptoms.Count - 3) weitere...</li>
+                                                                            } *@
+                                                                        </ul>
+                                                                    </div>
+                                                                }
+
+                                                            </div>
+                                                        }
+                                                    }
+                                                </div>
+                                            }
+                                        </div>
+                                    }
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>

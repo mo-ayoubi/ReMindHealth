@@ -1,0 +1,96 @@
+/* Gesamter Bildschirm – Handy-Ansicht */
+.mobile-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    background-color: #f9fafc;
+}
+
+/* Weißer Handy-Kasten */
+.mobile-card {
+    background-color: #ffffff;
+    border-radius: 2rem;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    width: 100%;
+    max-width: 430px;
+    height: 90vh; /* fast voller Bildschirm */
+    display: flex;
+    flex-direction: column;
+    justify-content: center; /* Inhalt mittig */
+    align-items: center;
+    text-align: center;
+    padding: 2rem 1.5rem;
+    font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+/* Logo */
+.privacy-logo {
+    width: 260px;
+    height: auto;
+    display: block;
+    margin: 0 auto 1.5rem auto;
+    filter: drop-shadow(0 5px 10px rgba(0,0,0,0.15));
+}
+
+/* Textabschnitte */
+.description {
+    font-size: 0.95rem;
+    color: #444;
+    margin-bottom: 1rem;
+    line-height: 1.5;
+}
+
+/* Listen */
+.info-list {
+    font-size: 0.9rem;
+    color: #333;
+    margin-left: 1.2rem;
+    margin-bottom: 1rem;
+}
+
+.privacy-link {
+    font-size: 0.85rem;
+    color: #555;
+    margin-bottom: 1rem;
+}
+
+.privacy-link a {
+    color: #2f76d2;
+    text-decoration: none;
+}
+
+/* Checkboxen */
+.checkboxes label {
+    display: block;
+    font-size: 0.85rem;
+    color: #333;
+    margin-bottom: 0.6rem;
+}
+
+/* Button */
+.agree-btn {
+    width: 100%;
+    padding: 0.9rem;
+    background-color: #ccc; /* Grau standard */
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 1rem;
+    cursor: not-allowed;
+    margin-top: 1rem;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    transition: all 0.2s ease;
+}
+
+.agree-btn:enabled {
+    background-color: #0078D4;
+    cursor: pointer;
+    box-shadow: 0 4px 8px rgba(0,120,212,0.3);
+}
+
+.agree-btn:enabled:hover {
+    background-color: #005fa3;
+    transform: translateY(-2px);
+}
