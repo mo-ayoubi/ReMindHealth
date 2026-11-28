@@ -204,7 +204,7 @@ public class ConversationServiceTests
 	}
 
 	// =============================
-	// BACKGROUND (nur Stabilität)
+	// BACKGROUND (stability only)
 	// =============================
 
 	[Fact]
