@@ -215,7 +215,7 @@ public partial class Kalender
         }
         catch (Exception ex)
         {
-            errorMessage = $"Fehler beim L�schen: {ex.Message}";
+            errorMessage = $"Fehler beim Löschen: {ex.Message}";
             Console.WriteLine($"Error deleting appointment: {ex.Message}");
         }
     }

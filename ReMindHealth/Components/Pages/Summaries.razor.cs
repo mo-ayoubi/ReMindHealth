@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Components;
+Ôªøusing Microsoft.AspNetCore.Components;
 using ReMindHealth.Application.Interfaces.IServices;
 using ReMindHealth.Domain.Models;
 
@@ -137,7 +137,7 @@ namespace ReMindHealth.Components.Pages
                     {
                         currentSection = "causes";
                     }
-                    else if (trimmedLine.StartsWith("Behandlungsmˆglichkeiten:"))
+                    else if (trimmedLine.StartsWith("Behandlungsm√∂glichkeiten:"))
                     {
                         currentSection = "treatments";
                     }
@@ -149,18 +149,18 @@ namespace ReMindHealth.Components.Pages
                     {
                         currentSection = "doctor";
                     }
-                    else if (trimmedLine.StartsWith("Zus‰tzliche Informationen:") || trimmedLine.StartsWith("Zus‰tzlich:"))
+                    else if (trimmedLine.StartsWith("Zus√§tzliche Informationen:") || trimmedLine.StartsWith("Zus√§tzlich:"))
                     {
                         currentSection = "additional";
-                        var additionalText = trimmedLine.Replace("Zus‰tzliche Informationen:", "").Replace("Zus‰tzlich:", "").Trim();
+                        var additionalText = trimmedLine.Replace("Zus√§tzliche Informationen:", "").Replace("Zus√§tzlich:", "").Trim();
                         if (!string.IsNullOrEmpty(additionalText))
                         {
                             data.AdditionalInfo = additionalText;
                         }
                     }
-                    else if (trimmedLine.StartsWith("ï") || trimmedLine.StartsWith("-"))
+                    else if (trimmedLine.StartsWith("‚Ä¢") || trimmedLine.StartsWith("-"))
                     {
-                        var item = trimmedLine.TrimStart('ï', '-').Trim();
+                        var item = trimmedLine.TrimStart('‚Ä¢', '-').Trim();
                         switch (currentSection)
                         {
                             case "symptoms":
