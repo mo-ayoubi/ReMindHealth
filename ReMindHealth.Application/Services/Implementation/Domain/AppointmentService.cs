@@ -18,9 +18,12 @@ public class AppointmentService : IAppointmentService
         _userService = currentUserService;
     }
 
-    public Task<ExtractedAppointment?> GetAppointmentAsync(Guid appointmentId, CancellationToken cancellationToken = default)
+    /// <summary>Returns the appointment only if it belongs to the current user.</summary>
+    public async Task<ExtractedAppointment?> GetAppointmentAsync(Guid appointmentId, CancellationToken cancellationToken = default)
     {
-        return _unitOfWork.AppointmentRepository.GetByIdAsync(appointmentId, cancellationToken);
+        var userId = await _userService.GetCurrentUserIdAsync();
+        var appointment = await _unitOfWork.AppointmentRepository.GetByIdAsync(appointmentId, cancellationToken);
+        return appointment?.UserId == userId ? appointment : null;
     }
 
     public async Task<List<ExtractedAppointment>> GetUserAppointmentsAsync(CancellationToken cancellationToken = default)
@@ -44,12 +47,19 @@ public class AppointmentService : IAppointmentService
 
     public async Task UpdateAppointmentAsync(ExtractedAppointment appointment, CancellationToken cancellationToken = default)
     {
+        // Ownership is checked against the stored record, not the object passed in.
+        if (await GetAppointmentAsync(appointment.AppointmentId, cancellationToken) == null)
+            return;
+
         await _unitOfWork.AppointmentRepository.UpdateAsync(appointment, cancellationToken);
         await _unitOfWork.SaveAsync(cancellationToken);
     }
 
     public async Task DeleteAppointmentAsync(Guid appointmentId, CancellationToken cancellationToken = default)
     {
+        if (await GetAppointmentAsync(appointmentId, cancellationToken) == null)
+            return;
+
         await _unitOfWork.AppointmentRepository.DeleteAsync(appointmentId, cancellationToken);
         await _unitOfWork.SaveAsync(cancellationToken);
     }

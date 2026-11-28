@@ -17,9 +17,12 @@ public class NoteService : INoteService
         _userService = currentUserService;
     }
 
-    public Task<ExtractedNote?> GetNoteAsync(Guid noteId, CancellationToken cancellationToken = default)
+    /// <summary>Returns the note only if it belongs to the current user.</summary>
+    public async Task<ExtractedNote?> GetNoteAsync(Guid noteId, CancellationToken cancellationToken = default)
     {
-        return _unitOfWork.NoteRepository.GetByIdAsync(noteId, cancellationToken);
+        var userId = await _userService.GetCurrentUserIdAsync();
+        var note = await _unitOfWork.NoteRepository.GetByIdAsync(noteId, cancellationToken);
+        return note?.UserId == userId ? note : null;
     }
 
     public async Task<List<ExtractedNote>> GetUserNotesAsync(CancellationToken cancellationToken = default)
@@ -43,12 +46,19 @@ public class NoteService : INoteService
 
     public async Task UpdateNoteAsync(ExtractedNote note, CancellationToken cancellationToken = default)
     {
+        // Ownership is checked against the stored record, not the object passed in.
+        if (await GetNoteAsync(note.NoteId, cancellationToken) == null)
+            return;
+
         await _unitOfWork.NoteRepository.UpdateAsync(note, cancellationToken);
         await _unitOfWork.SaveAsync(cancellationToken);
     }
 
     public async Task DeleteNoteAsync(Guid noteId, CancellationToken cancellationToken = default)
     {
+        if (await GetNoteAsync(noteId, cancellationToken) == null)
+            return;
+
         await _unitOfWork.NoteRepository.DeleteAsync(noteId, cancellationToken);
         await _unitOfWork.SaveAsync(cancellationToken);
     }

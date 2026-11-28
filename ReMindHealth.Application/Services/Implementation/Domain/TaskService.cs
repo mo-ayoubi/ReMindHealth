@@ -17,9 +17,12 @@ public class TaskService : ITaskService
         _userService = currentUserService;
     }
 
-    public Task<ExtractedTask?> GetTaskAsync(Guid taskId, CancellationToken cancellationToken = default)
+    /// <summary>Returns the task only if it belongs to the current user.</summary>
+    public async Task<ExtractedTask?> GetTaskAsync(Guid taskId, CancellationToken cancellationToken = default)
     {
-        return _unitOfWork.TaskRepository.GetByIdAsync(taskId, cancellationToken);
+        var userId = await _userService.GetCurrentUserIdAsync();
+        var task = await _unitOfWork.TaskRepository.GetByIdAsync(taskId, cancellationToken);
+        return task?.UserId == userId ? task : null;
     }
 
     public async Task<List<ExtractedTask>> GetUserTasksAsync(CancellationToken cancellationToken = default)
@@ -43,12 +46,19 @@ public class TaskService : ITaskService
 
     public async Task UpdateTaskAsync(ExtractedTask task, CancellationToken cancellationToken = default)
     {
+        // Ownership is checked against the stored record, not the object passed in.
+        if (await GetTaskAsync(task.TaskId, cancellationToken) == null)
+            return;
+
         await _unitOfWork.TaskRepository.UpdateAsync(task, cancellationToken);
         await _unitOfWork.SaveAsync();
     }
 
     public async Task DeleteTaskAsync(Guid taskId, CancellationToken cancellationToken = default)
     {
+        if (await GetTaskAsync(taskId, cancellationToken) == null)
+            return;
+
         await _unitOfWork.TaskRepository.DeleteAsync(taskId, cancellationToken);
         await _unitOfWork.SaveAsync();
     }

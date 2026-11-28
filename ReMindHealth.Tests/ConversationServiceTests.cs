@@ -12,6 +12,9 @@ namespace ReMindHealth.Tests;
 public class ConversationServiceTests
 {
 	private readonly Mock<IUnitOfWork> _mockUnitOfWork;
+	private const string CurrentUserId = "current-user";
+	private const string OtherUserId = "other-user";
+
 	private readonly Mock<IUserService> _mockUserService;
 	private readonly Mock<IExtractionService> _mockExtractionService;
 	private readonly Mock<ITranscriptionService> _mockTranscriptionService;
@@ -24,6 +27,9 @@ public class ConversationServiceTests
 	{
 		_mockUnitOfWork = new Mock<IUnitOfWork>();
 		_mockUserService = new Mock<IUserService>();
+		_mockUserService
+			.Setup(x => x.GetCurrentUserIdAsync())
+			.ReturnsAsync(CurrentUserId);
 		_mockExtractionService = new Mock<IExtractionService>();
 		_mockTranscriptionService = new Mock<ITranscriptionService>();
 		_mockLogger = new Mock<ILogger<ConversationService>>();
@@ -56,18 +62,17 @@ public class ConversationServiceTests
 	public async Task GetConversationAsync_ShouldReturnConversation_WhenExists()
 	{
 		var id = Guid.NewGuid();
-		var conversation = new Conversation { ConversationId = id };
+		var entity = new Conversation { ConversationId = id, UserId = CurrentUserId };
 
 		var repo = new Mock<IConversationRepository>();
 		repo.Setup(x => x.GetByIdAsync(id, It.IsAny<CancellationToken>()))
-			.ReturnsAsync(conversation);
-
+			.ReturnsAsync(entity);
 		_mockUnitOfWork.Setup(x => x.ConversationRepository).Returns(repo.Object);
+		_mockUnitOfWork.Setup(x => x.SaveAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
 		var result = await _service.GetConversationAsync(id);
 
-		Assert.NotNull(result);
-		Assert.Equal(id, result!.ConversationId);
+		Assert.Same(entity, result);
 	}
 
 	[Fact]
@@ -162,19 +167,18 @@ public class ConversationServiceTests
 	[Fact]
 	public async Task UpdateConversationAsync_ShouldUpdateAndSave()
 	{
-		var conversation = new Conversation { Title = "Old" };
+		var id = Guid.NewGuid();
+		var entity = new Conversation { ConversationId = id, UserId = CurrentUserId };
 
 		var repo = new Mock<IConversationRepository>();
-		repo.Setup(x => x.UpdateAsync(conversation, It.IsAny<CancellationToken>()))
-			.Returns(Task.CompletedTask);
-
+		repo.Setup(x => x.GetByIdAsync(id, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(entity);
 		_mockUnitOfWork.Setup(x => x.ConversationRepository).Returns(repo.Object);
-		_mockUnitOfWork.Setup(x => x.SaveAsync(It.IsAny<CancellationToken>()))
-			.Returns(Task.CompletedTask);
+		_mockUnitOfWork.Setup(x => x.SaveAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-		await _service.UpdateConversationAsync(conversation);
+		await _service.UpdateConversationAsync(entity);
 
-		repo.Verify(x => x.UpdateAsync(conversation, It.IsAny<CancellationToken>()), Times.Once);
+		repo.Verify(x => x.UpdateAsync(entity, It.IsAny<CancellationToken>()), Times.Once);
 		_mockUnitOfWork.Verify(x => x.SaveAsync(It.IsAny<CancellationToken>()), Times.Once);
 	}
 
@@ -186,21 +190,17 @@ public class ConversationServiceTests
 	public async Task DeleteConversationAsync_ShouldMarkConversationAsDeleted()
 	{
 		var id = Guid.NewGuid();
-		var conversation = new Conversation { ConversationId = id };
+		var entity = new Conversation { ConversationId = id, UserId = CurrentUserId };
 
 		var repo = new Mock<IConversationRepository>();
 		repo.Setup(x => x.GetByIdAsync(id, It.IsAny<CancellationToken>()))
-			.ReturnsAsync(conversation);
-		repo.Setup(x => x.UpdateAsync(conversation, It.IsAny<CancellationToken>()))
-			.Returns(Task.CompletedTask);
-
+			.ReturnsAsync(entity);
 		_mockUnitOfWork.Setup(x => x.ConversationRepository).Returns(repo.Object);
-		_mockUnitOfWork.Setup(x => x.SaveAsync(It.IsAny<CancellationToken>()))
-			.Returns(Task.CompletedTask);
+		_mockUnitOfWork.Setup(x => x.SaveAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
 		await _service.DeleteConversationAsync(id);
 
-		Assert.True(conversation.IsDeleted);
+		Assert.True(entity.IsDeleted);
 	}
 
 	// =============================
@@ -217,4 +217,95 @@ public class ConversationServiceTests
 
 		Assert.Null(ex);
 	}
+
+	#region Ownership Tests
+
+	[Fact]
+	public async Task GetConversationAsync_ShouldReturnNull_WhenOwnedByAnotherUser()
+	{
+		var id = Guid.NewGuid();
+		var entity = new Conversation { ConversationId = id, UserId = OtherUserId };
+
+		var repo = new Mock<IConversationRepository>();
+		repo.Setup(x => x.GetByIdAsync(id, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(entity);
+		_mockUnitOfWork.Setup(x => x.ConversationRepository).Returns(repo.Object);
+		_mockUnitOfWork.Setup(x => x.SaveAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+
+		var result = await _service.GetConversationAsync(id);
+
+		Assert.Null(result);
+	}
+
+	[Fact]
+	public async Task UpdateConversationAsync_ShouldNotUpdate_WhenOwnedByAnotherUser()
+	{
+		var id = Guid.NewGuid();
+		var entity = new Conversation { ConversationId = id, UserId = OtherUserId };
+
+		var repo = new Mock<IConversationRepository>();
+		repo.Setup(x => x.GetByIdAsync(id, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(entity);
+		_mockUnitOfWork.Setup(x => x.ConversationRepository).Returns(repo.Object);
+		_mockUnitOfWork.Setup(x => x.SaveAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+
+		await _service.UpdateConversationAsync(entity);
+
+		repo.Verify(x => x.UpdateAsync(It.IsAny<Conversation>(), It.IsAny<CancellationToken>()), Times.Never);
+		_mockUnitOfWork.Verify(x => x.SaveAsync(It.IsAny<CancellationToken>()), Times.Never);
+	}
+
+	[Fact]
+	public async Task DeleteConversationAsync_ShouldNotDelete_WhenOwnedByAnotherUser()
+	{
+		var id = Guid.NewGuid();
+		var entity = new Conversation { ConversationId = id, UserId = OtherUserId };
+
+		var repo = new Mock<IConversationRepository>();
+		repo.Setup(x => x.GetByIdAsync(id, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(entity);
+		_mockUnitOfWork.Setup(x => x.ConversationRepository).Returns(repo.Object);
+		_mockUnitOfWork.Setup(x => x.SaveAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+
+		await _service.DeleteConversationAsync(id);
+
+		Assert.False(entity.IsDeleted);
+		_mockUnitOfWork.Verify(x => x.SaveAsync(It.IsAny<CancellationToken>()), Times.Never);
+	}
+
+	[Fact]
+	public async Task GetConversationWithDetailsAsync_ShouldReturnNull_WhenOwnedByAnotherUser()
+	{
+		var id = Guid.NewGuid();
+		var entity = new Conversation { ConversationId = id, UserId = OtherUserId };
+
+		var repo = new Mock<IConversationRepository>();
+		repo.Setup(x => x.GetWithDetailsAsync(id, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(entity);
+		_mockUnitOfWork.Setup(x => x.ConversationRepository).Returns(repo.Object);
+
+		var result = await _service.GetConversationWithDetailsAsync(id);
+
+		Assert.Null(result);
+	}
+
+	[Fact]
+	public async Task UpdateTranscriptionTextOnlyAsync_ShouldNotChange_WhenOwnedByAnotherUser()
+	{
+		var id = Guid.NewGuid();
+		var entity = new Conversation { ConversationId = id, UserId = OtherUserId, TranscriptionText = "Original" };
+
+		var repo = new Mock<IConversationRepository>();
+		repo.Setup(x => x.GetByIdAsync(id, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(entity);
+		_mockUnitOfWork.Setup(x => x.ConversationRepository).Returns(repo.Object);
+		_mockUnitOfWork.Setup(x => x.SaveAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+
+		await _service.UpdateTranscriptionTextOnlyAsync(id, "Changed");
+
+		Assert.Equal("Original", entity.TranscriptionText);
+		_mockUnitOfWork.Verify(x => x.SaveAsync(It.IsAny<CancellationToken>()), Times.Never);
+	}
+
+	#endregion
 }

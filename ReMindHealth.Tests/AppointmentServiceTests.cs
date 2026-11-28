@@ -10,6 +10,9 @@ namespace ReMindHealth.Tests;
 public class AppointmentServiceTests
 {
 	private readonly Mock<IUnitOfWork> _mockUnitOfWork;
+	private const string CurrentUserId = "current-user";
+	private const string OtherUserId = "other-user";
+
 	private readonly Mock<IUserService> _mockUserService;
 	private readonly AppointmentService _appointmentService;
 
@@ -17,6 +20,9 @@ public class AppointmentServiceTests
 	{
 		_mockUnitOfWork = new Mock<IUnitOfWork>();
 		_mockUserService = new Mock<IUserService>();
+		_mockUserService
+			.Setup(x => x.GetCurrentUserIdAsync())
+			.ReturnsAsync(CurrentUserId);
 
 		// Default Repository Mock
 		_mockUnitOfWork
@@ -34,28 +40,18 @@ public class AppointmentServiceTests
 	[Fact]
 	public async Task GetAppointmentAsync_ShouldReturnAppointment_WhenExists()
 	{
-		// Arrange
-		var appointmentId = Guid.NewGuid();
-		var expectedAppointment = new ExtractedAppointment
-		{
-			AppointmentId = appointmentId,
-			Title = "Doctor Visit"
-		};
+		var id = Guid.NewGuid();
+		var entity = new ExtractedAppointment { AppointmentId = id, UserId = CurrentUserId };
 
-		var mockRepo = new Mock<IAppointmentRepository>();
-		mockRepo
-			.Setup(x => x.GetByIdAsync(appointmentId, It.IsAny<CancellationToken>()))
-			.ReturnsAsync(expectedAppointment);
+		var repo = new Mock<IAppointmentRepository>();
+		repo.Setup(x => x.GetByIdAsync(id, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(entity);
+		_mockUnitOfWork.Setup(x => x.AppointmentRepository).Returns(repo.Object);
+		_mockUnitOfWork.Setup(x => x.SaveAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-		_mockUnitOfWork.Setup(x => x.AppointmentRepository).Returns(mockRepo.Object);
+		var result = await _appointmentService.GetAppointmentAsync(id);
 
-		// Act
-		var result = await _appointmentService.GetAppointmentAsync(appointmentId);
-
-		// Assert
-		Assert.NotNull(result);
-		Assert.Equal(appointmentId, result.AppointmentId);
-		Assert.Equal("Doctor Visit", result.Title);
+		Assert.Same(entity, result);
 	}
 
 	[Fact]
@@ -214,27 +210,18 @@ public class AppointmentServiceTests
 	[Fact]
 	public async Task UpdateAppointmentAsync_ShouldUpdateAppointment_AndSave()
 	{
-		// Arrange
-		var appointment = new ExtractedAppointment
-		{
-			AppointmentId = Guid.NewGuid(),
-			Title = "Updated"
-		};
+		var id = Guid.NewGuid();
+		var entity = new ExtractedAppointment { AppointmentId = id, UserId = CurrentUserId };
 
-		var mockRepo = new Mock<IAppointmentRepository>();
-		mockRepo
-			.Setup(x => x.UpdateAsync(appointment, It.IsAny<CancellationToken>()))
-			.Returns(Task.CompletedTask);
+		var repo = new Mock<IAppointmentRepository>();
+		repo.Setup(x => x.GetByIdAsync(id, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(entity);
+		_mockUnitOfWork.Setup(x => x.AppointmentRepository).Returns(repo.Object);
+		_mockUnitOfWork.Setup(x => x.SaveAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-		_mockUnitOfWork.Setup(x => x.AppointmentRepository).Returns(mockRepo.Object);
-		_mockUnitOfWork.Setup(x => x.SaveAsync(It.IsAny<CancellationToken>()))
-					   .Returns(Task.CompletedTask);
+		await _appointmentService.UpdateAppointmentAsync(entity);
 
-		// Act
-		await _appointmentService.UpdateAppointmentAsync(appointment);
-
-		// Assert
-		mockRepo.Verify(x => x.UpdateAsync(appointment, It.IsAny<CancellationToken>()), Times.Once);
+		repo.Verify(x => x.UpdateAsync(entity, It.IsAny<CancellationToken>()), Times.Once);
 		_mockUnitOfWork.Verify(x => x.SaveAsync(It.IsAny<CancellationToken>()), Times.Once);
 	}
 
@@ -245,26 +232,77 @@ public class AppointmentServiceTests
 	[Fact]
 	public async Task DeleteAppointmentAsync_ShouldDeleteAppointment_AndSave()
 	{
-		// Arrange
-		var appointmentId = Guid.NewGuid();
+		var id = Guid.NewGuid();
+		var entity = new ExtractedAppointment { AppointmentId = id, UserId = CurrentUserId };
 
-		var mockRepo = new Mock<IAppointmentRepository>();
-		mockRepo
-			.Setup(x => x.DeleteAsync(appointmentId, It.IsAny<CancellationToken>()))
-			.Returns(Task.CompletedTask);
+		var repo = new Mock<IAppointmentRepository>();
+		repo.Setup(x => x.GetByIdAsync(id, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(entity);
+		_mockUnitOfWork.Setup(x => x.AppointmentRepository).Returns(repo.Object);
+		_mockUnitOfWork.Setup(x => x.SaveAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-		_mockUnitOfWork.Setup(x => x.AppointmentRepository).Returns(mockRepo.Object);
-		_mockUnitOfWork.Setup(x => x.SaveAsync(It.IsAny<CancellationToken>()))
-					   .Returns(Task.CompletedTask);
+		await _appointmentService.DeleteAppointmentAsync(id);
 
-		// Act
-		await _appointmentService.DeleteAppointmentAsync(appointmentId);
-
-		// Assert
-		mockRepo.Verify(x => x.DeleteAsync(appointmentId, It.IsAny<CancellationToken>()), Times.Once);
+		repo.Verify(x => x.DeleteAsync(id, It.IsAny<CancellationToken>()), Times.Once);
 		_mockUnitOfWork.Verify(x => x.SaveAsync(It.IsAny<CancellationToken>()), Times.Once);
 	}
 
 	#endregion
-}
 
+	#region Ownership Tests
+
+	[Fact]
+	public async Task GetAppointmentAsync_ShouldReturnNull_WhenOwnedByAnotherUser()
+	{
+		var id = Guid.NewGuid();
+		var entity = new ExtractedAppointment { AppointmentId = id, UserId = OtherUserId };
+
+		var repo = new Mock<IAppointmentRepository>();
+		repo.Setup(x => x.GetByIdAsync(id, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(entity);
+		_mockUnitOfWork.Setup(x => x.AppointmentRepository).Returns(repo.Object);
+		_mockUnitOfWork.Setup(x => x.SaveAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+
+		var result = await _appointmentService.GetAppointmentAsync(id);
+
+		Assert.Null(result);
+	}
+
+	[Fact]
+	public async Task UpdateAppointmentAsync_ShouldNotUpdate_WhenOwnedByAnotherUser()
+	{
+		var id = Guid.NewGuid();
+		var entity = new ExtractedAppointment { AppointmentId = id, UserId = OtherUserId };
+
+		var repo = new Mock<IAppointmentRepository>();
+		repo.Setup(x => x.GetByIdAsync(id, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(entity);
+		_mockUnitOfWork.Setup(x => x.AppointmentRepository).Returns(repo.Object);
+		_mockUnitOfWork.Setup(x => x.SaveAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+
+		await _appointmentService.UpdateAppointmentAsync(entity);
+
+		repo.Verify(x => x.UpdateAsync(It.IsAny<ExtractedAppointment>(), It.IsAny<CancellationToken>()), Times.Never);
+		_mockUnitOfWork.Verify(x => x.SaveAsync(It.IsAny<CancellationToken>()), Times.Never);
+	}
+
+	[Fact]
+	public async Task DeleteAppointmentAsync_ShouldNotDelete_WhenOwnedByAnotherUser()
+	{
+		var id = Guid.NewGuid();
+		var entity = new ExtractedAppointment { AppointmentId = id, UserId = OtherUserId };
+
+		var repo = new Mock<IAppointmentRepository>();
+		repo.Setup(x => x.GetByIdAsync(id, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(entity);
+		_mockUnitOfWork.Setup(x => x.AppointmentRepository).Returns(repo.Object);
+		_mockUnitOfWork.Setup(x => x.SaveAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+
+		await _appointmentService.DeleteAppointmentAsync(id);
+
+		repo.Verify(x => x.DeleteAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+		_mockUnitOfWork.Verify(x => x.SaveAsync(It.IsAny<CancellationToken>()), Times.Never);
+	}
+
+	#endregion
+}

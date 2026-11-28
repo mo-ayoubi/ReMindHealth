@@ -10,6 +10,9 @@ namespace ReMindHealth.Tests;
 public class NoteServiceTests
 {
 	private readonly Mock<IUnitOfWork> _mockUnitOfWork;
+	private const string CurrentUserId = "current-user";
+	private const string OtherUserId = "other-user";
+
 	private readonly Mock<IUserService> _mockUserService;
 	private readonly NoteService _noteService;
 
@@ -17,6 +20,9 @@ public class NoteServiceTests
 	{
 		_mockUnitOfWork = new Mock<IUnitOfWork>();
 		_mockUserService = new Mock<IUserService>();
+		_mockUserService
+			.Setup(x => x.GetCurrentUserIdAsync())
+			.ReturnsAsync(CurrentUserId);
 
 		_mockUnitOfWork
 			.Setup(x => x.NoteRepository)
@@ -35,27 +41,18 @@ public class NoteServiceTests
 	[Fact]
 	public async Task GetNoteAsync_ShouldReturnNote_WhenExists()
 	{
-		// Arrange
-		var noteId = Guid.NewGuid();
-		var note = new ExtractedNote
-		{
-			NoteId = noteId,
-			Content = "Test Note"
-		};
+		var id = Guid.NewGuid();
+		var entity = new ExtractedNote { NoteId = id, UserId = CurrentUserId };
 
 		var repo = new Mock<INoteRepository>();
-		repo.Setup(x => x.GetByIdAsync(noteId, It.IsAny<CancellationToken>()))
-			.ReturnsAsync(note);
-
+		repo.Setup(x => x.GetByIdAsync(id, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(entity);
 		_mockUnitOfWork.Setup(x => x.NoteRepository).Returns(repo.Object);
+		_mockUnitOfWork.Setup(x => x.SaveAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-		// Act
-		var result = await _noteService.GetNoteAsync(noteId);
+		var result = await _noteService.GetNoteAsync(id);
 
-		// Assert
-		Assert.NotNull(result);
-		Assert.Equal(noteId, result!.NoteId);
-		Assert.Equal("Test Note", result.Content);
+		Assert.Same(entity, result);
 	}
 
 	[Fact]
@@ -204,26 +201,18 @@ public class NoteServiceTests
 	[Fact]
 	public async Task UpdateNoteAsync_ShouldUpdateNote_AndSave()
 	{
-		// Arrange
-		var note = new ExtractedNote
-		{
-			NoteId = Guid.NewGuid(),
-			Content = "Updated"
-		};
+		var id = Guid.NewGuid();
+		var entity = new ExtractedNote { NoteId = id, UserId = CurrentUserId };
 
 		var repo = new Mock<INoteRepository>();
-		repo.Setup(x => x.UpdateAsync(note, It.IsAny<CancellationToken>()))
-			.Returns(Task.CompletedTask);
-
+		repo.Setup(x => x.GetByIdAsync(id, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(entity);
 		_mockUnitOfWork.Setup(x => x.NoteRepository).Returns(repo.Object);
-		_mockUnitOfWork.Setup(x => x.SaveAsync(It.IsAny<CancellationToken>()))
-			.Returns(Task.CompletedTask);
+		_mockUnitOfWork.Setup(x => x.SaveAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-		// Act
-		await _noteService.UpdateNoteAsync(note);
+		await _noteService.UpdateNoteAsync(entity);
 
-		// Assert
-		repo.Verify(x => x.UpdateAsync(note, It.IsAny<CancellationToken>()), Times.Once);
+		repo.Verify(x => x.UpdateAsync(entity, It.IsAny<CancellationToken>()), Times.Once);
 		_mockUnitOfWork.Verify(x => x.SaveAsync(It.IsAny<CancellationToken>()), Times.Once);
 	}
 
@@ -234,23 +223,75 @@ public class NoteServiceTests
 	[Fact]
 	public async Task DeleteNoteAsync_ShouldDeleteNote_AndSave()
 	{
-		// Arrange
-		var noteId = Guid.NewGuid();
+		var id = Guid.NewGuid();
+		var entity = new ExtractedNote { NoteId = id, UserId = CurrentUserId };
 
 		var repo = new Mock<INoteRepository>();
-		repo.Setup(x => x.DeleteAsync(noteId, It.IsAny<CancellationToken>()))
-			.Returns(Task.CompletedTask);
-
+		repo.Setup(x => x.GetByIdAsync(id, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(entity);
 		_mockUnitOfWork.Setup(x => x.NoteRepository).Returns(repo.Object);
-		_mockUnitOfWork.Setup(x => x.SaveAsync(It.IsAny<CancellationToken>()))
-			.Returns(Task.CompletedTask);
+		_mockUnitOfWork.Setup(x => x.SaveAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-		// Act
-		await _noteService.DeleteNoteAsync(noteId);
+		await _noteService.DeleteNoteAsync(id);
 
-		// Assert
-		repo.Verify(x => x.DeleteAsync(noteId, It.IsAny<CancellationToken>()), Times.Once);
+		repo.Verify(x => x.DeleteAsync(id, It.IsAny<CancellationToken>()), Times.Once);
 		_mockUnitOfWork.Verify(x => x.SaveAsync(It.IsAny<CancellationToken>()), Times.Once);
 	}
-}
 
+	#region Ownership Tests
+
+	[Fact]
+	public async Task GetNoteAsync_ShouldReturnNull_WhenOwnedByAnotherUser()
+	{
+		var id = Guid.NewGuid();
+		var entity = new ExtractedNote { NoteId = id, UserId = OtherUserId };
+
+		var repo = new Mock<INoteRepository>();
+		repo.Setup(x => x.GetByIdAsync(id, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(entity);
+		_mockUnitOfWork.Setup(x => x.NoteRepository).Returns(repo.Object);
+		_mockUnitOfWork.Setup(x => x.SaveAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+
+		var result = await _noteService.GetNoteAsync(id);
+
+		Assert.Null(result);
+	}
+
+	[Fact]
+	public async Task UpdateNoteAsync_ShouldNotUpdate_WhenOwnedByAnotherUser()
+	{
+		var id = Guid.NewGuid();
+		var entity = new ExtractedNote { NoteId = id, UserId = OtherUserId };
+
+		var repo = new Mock<INoteRepository>();
+		repo.Setup(x => x.GetByIdAsync(id, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(entity);
+		_mockUnitOfWork.Setup(x => x.NoteRepository).Returns(repo.Object);
+		_mockUnitOfWork.Setup(x => x.SaveAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+
+		await _noteService.UpdateNoteAsync(entity);
+
+		repo.Verify(x => x.UpdateAsync(It.IsAny<ExtractedNote>(), It.IsAny<CancellationToken>()), Times.Never);
+		_mockUnitOfWork.Verify(x => x.SaveAsync(It.IsAny<CancellationToken>()), Times.Never);
+	}
+
+	[Fact]
+	public async Task DeleteNoteAsync_ShouldNotDelete_WhenOwnedByAnotherUser()
+	{
+		var id = Guid.NewGuid();
+		var entity = new ExtractedNote { NoteId = id, UserId = OtherUserId };
+
+		var repo = new Mock<INoteRepository>();
+		repo.Setup(x => x.GetByIdAsync(id, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(entity);
+		_mockUnitOfWork.Setup(x => x.NoteRepository).Returns(repo.Object);
+		_mockUnitOfWork.Setup(x => x.SaveAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+
+		await _noteService.DeleteNoteAsync(id);
+
+		repo.Verify(x => x.DeleteAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+		_mockUnitOfWork.Verify(x => x.SaveAsync(It.IsAny<CancellationToken>()), Times.Never);
+	}
+
+	#endregion
+}

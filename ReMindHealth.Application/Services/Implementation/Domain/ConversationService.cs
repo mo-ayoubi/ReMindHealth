@@ -36,14 +36,20 @@ public class ConversationService : IConversationService
     // QUERY METHODS 
     // ===================================
 
-    public Task<Conversation?> GetConversationAsync(Guid conversationId, CancellationToken cancellationToken = default)
+    /// <summary>Returns the conversation only if it belongs to the current user.</summary>
+    public async Task<Conversation?> GetConversationAsync(Guid conversationId, CancellationToken cancellationToken = default)
     {
-        return _unitOfWork.ConversationRepository.GetByIdAsync(conversationId, cancellationToken);
+        var userId = await _userService.GetCurrentUserIdAsync();
+        var conversation = await _unitOfWork.ConversationRepository.GetByIdAsync(conversationId, cancellationToken);
+        return conversation?.UserId == userId ? conversation : null;
     }
 
-    public Task<Conversation?> GetConversationWithDetailsAsync(Guid conversationId, CancellationToken cancellationToken = default)
+    /// <summary>Returns the conversation with its extracted items only if it belongs to the current user.</summary>
+    public async Task<Conversation?> GetConversationWithDetailsAsync(Guid conversationId, CancellationToken cancellationToken = default)
     {
-        return _unitOfWork.ConversationRepository.GetWithDetailsAsync(conversationId, cancellationToken);
+        var userId = await _userService.GetCurrentUserIdAsync();
+        var conversation = await _unitOfWork.ConversationRepository.GetWithDetailsAsync(conversationId, cancellationToken);
+        return conversation?.UserId == userId ? conversation : null;
     }
 
     public async Task<List<Conversation>> GetUserConversationsAsync(CancellationToken cancellationToken = default)
@@ -125,6 +131,10 @@ public class ConversationService : IConversationService
 
     public async Task UpdateConversationAsync(Conversation conversation, CancellationToken cancellationToken = default)
     {
+        // Ownership is checked against the stored record, not the object passed in.
+        if (await GetConversationAsync(conversation.ConversationId, cancellationToken) == null)
+            return;
+
         conversation.UpdatedAt = DateTime.UtcNow;
 
         await _unitOfWork.ConversationRepository.UpdateAsync(conversation, cancellationToken);
@@ -133,7 +143,7 @@ public class ConversationService : IConversationService
 
     public async Task DeleteConversationAsync(Guid conversationId, CancellationToken cancellationToken = default)
     {
-        var conversation = await _unitOfWork.ConversationRepository.GetByIdAsync(conversationId, cancellationToken);
+        var conversation = await GetConversationAsync(conversationId, cancellationToken);
 
         if (conversation != null)
         {
@@ -146,7 +156,7 @@ public class ConversationService : IConversationService
 
     public async Task UpdateTranscriptionTextOnlyAsync(Guid conversationId, string transcriptionText, CancellationToken cancellationToken = default)
     {
-        var conversation = await _unitOfWork.ConversationRepository.GetByIdAsync(conversationId, cancellationToken);
+        var conversation = await GetConversationAsync(conversationId, cancellationToken);
 
         if (conversation != null)
         {
