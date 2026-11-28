@@ -1,7 +1,7 @@
 # ReMindHealth  
 Eine KI‑gestützte Webanwendung zur automatischen Extraktion, Strukturierung und verständlichen Darstellung medizinischer Informationen aus Arztgesprächen.
 
-**Status:** Hochschulprojekt, 2024/2025. Der Fokus lag auf dem End-to-End-Flow (Aufnahme → Transkription → KI-Extraktion → Darstellung) in einer Blazor-Server-Anwendung mit Integration externer KI-Dienste (AssemblyAI, Gemini). Die vorhandenen Unit Tests prüfen überwiegend Mock-Weiterleitungen und keine echte Business-Logik.
+**Status:** Hochschulprojekt, 2024/2025. Der Fokus lag auf dem End-to-End-Flow (Aufnahme → Transkription → KI-Extraktion → Darstellung) in einer Blazor-Server-Anwendung mit Integration externer KI-Dienste (AssemblyAI, Gemini). Unit Tests (xUnit, 44 Tests) decken die Domain-Services ab, inklusive Prüfung, dass Nutzer nur auf eigene Datensätze zugreifen.
 
 ---
 
@@ -74,16 +74,19 @@ Die Web‑App basiert auf **Blazor Server** und ist in mehreren Schichten (UI, A
 
 Das Projekt ist in mehrere Schichten unterteilt:
 
+```
 ReMindHealth.sln
 │
 ├── ReMindHealth (Blazor Web / UI)
-├── ReMindHealth.Application (Business-Logik, Interfaces, Services)
-├── ReMindHealth.Domain (Modelle & Kernlogik)
-├── ReMindHealth.Infrastructure (Datenbank, externe KI-Dienste)
+├── ReMindHealth.Application (Business-Logik, Interfaces, Services, KI-Anbindung)
+├── ReMindHealth.Domain (Modelle)
+├── ReMindHealth.Infrastructure (Datenbankzugriff mit EF Core)
 └── ReMindHealth.Tests (Unit Tests)
+```
 
 ### **Application Layer**
-Enthält alle Interfaces und Business‑Services:
+Enthält die Interfaces **und** ihre Implementierungen, einschließlich der externen KI‑Dienste
+(`ReMindHealth.Application/Services/Implementation/External`):
 
 - `IAppointmentService`
 - `IConversationService`
@@ -94,21 +97,25 @@ Enthält alle Interfaces und Business‑Services:
 - `IDiseaseSearchService`
 - `ITranscriptionService`
 
+Externe KI‑Dienste:
+- `GeminiExtractionService`
+- `GeminiDiseaseSearchService`
+- `AssemblyAITranscriptionService`
+
 ### **Domain Layer**
-- Kernmodelle wie:
-  - `Conversation`
-  - `ExtractedAppointment`
-  - `Note`
-  - `TaskItem`
+Modelle (`ReMindHealth.Domain/Models`):
+- `ApplicationUser`
+- `Conversation`
+- `ExtractedAppointment`
+- `ExtractedNote`
+- `ExtractedTask`
 
 ### **Infrastructure Layer**
-Implementierungen für:
-
-- Datenbankzugriff (EF Core)
-- externe KI‑Dienste:
-  - `GeminiExtractionService`
-  - `GeminiDiseaseSearchService`
-  - `AssemblyAITranscriptionService`
+Datenbankzugriff mit EF Core:
+- `ApplicationDbContext`
+- `UnitOfWork`
+- Repositories
+- EF‑Core‑Migrationen
 
 ### **Web Layer (Blazor Server)**
 - UI‑Komponenten  
@@ -125,49 +132,22 @@ Implementierungen für:
 | Frontend | Blazor Server, Razor Components, CSS‑Isolation |
 | Backend  | ASP.NET Core, C#, EF Core, Identity            |
 | KI       | Gemini API, AssemblyAI                         |
-| DB       | SQL Server                                     |
+| DB       | PostgreSQL (EF Core, Npgsql)                   |
 | Tools    | Figma, Trello, Discord, GitHub, Docker         |
-
----
-
-##  Screenshots
-
-- Dashboard  
-- Aufnahme‑Flow  
-- Krankheitensuche  
-- Terminverwaltung  
-- Zusammenfassungen  
-
----
-
-## Lizenz
-Dieses Projekt wurde im Rahmen eines Hochschulprojekts entwickelt.
-Keine kommerzielle Nutzung ohne Genehmigung.
-
-
-##  Team & Rollen
-
-- **Jakob Gauch** – Projektorganisation, Figma‑Design, Logo, Value Proposition  
-- **Fatih Aydin** – User Stories, User Tests, Frontend‑Unterstützung, Unit Tests  
-- **Rama AlAboud** – Idee, Name, User Stories, KI‑Evaluierung, Unit Tests  
-- **Rabie Aalilou** –  UI‑Entwicklung (Frontend)
-- **Mohammad Ayoubi** – Architektur und technische Umsetzung: Backend, Datenbank, Services, KI‑Anbindung (Gemini, AssemblyAI), Docker, Deployment  
 
 ---
 
 ##  Installation & Start
 
-Vor dem ersten Start `.env.example` nach `.env` kopieren und die Werte eintragen (Postgres‑Passwort, AssemblyAI‑ und Gemini‑API‑Keys). Die Datei `.env` ist bewusst in `.gitignore` ausgeschlossen.
-
 ```bash
-cp .env.example .env
+git clone https://github.com/mo-ayoubi/ReMindHealth.git
+cd ReMindHealth
 ```
 
 ###  Lokal starten
 Zugangsdaten nicht in `appsettings.Development.json` eintragen, sondern als User Secrets setzen:
 ```bash
-git clone https://github.com/mo-ayoubi/ReMindHealth.git
-cd ReMindHealth/ReMindHealth
+cd ReMindHealth
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=remindhealth;Username=postgres;Password=<dein-passwort>"
 dotnet user-secrets set "AssemblyAI:ApiKey" "<key>"
 dotnet user-secrets set "Gemini:ApiKey" "<key>"
@@ -175,8 +155,28 @@ dotnet run
 ```
 
 ### Mit Docker starten
+`.env.example` nach `.env` kopieren und die Werte eintragen (Postgres‑Passwort, AssemblyAI‑ und Gemini‑API‑Keys). Die Datei `.env` ist in `.gitignore` ausgeschlossen.
 ```bash
+cp .env.example .env
 docker-compose up --build
 ```
+Die App ist danach unter http://localhost:5000 erreichbar.
 
+### Deployment
+Konfiguration für Deployment auf Render (`render.yaml`) vorhanden.
 
+---
+
+##  Team & Rollen
+
+- **Jakob Gauch** – Projektorganisation, Figma‑Design, Logo, Value Proposition  
+- **Fatih Aydin** – User Stories, User Tests, Frontend‑Unterstützung, Unit Tests  
+- **Rama AlAboud** – Idee, Name, User Stories, KI‑Evaluierung, Unit Tests  
+- **Rabie Aalilou** –  UI‑Entwicklung (Frontend)
+- **Mohammad Ayoubi** – Architektur und technische Umsetzung: Backend, Datenbank, Services, KI‑Anbindung (Gemini, AssemblyAI), Docker, Deployment
+
+---
+
+## Lizenz
+Dieses Projekt wurde im Rahmen eines Hochschulprojekts entwickelt.
+Keine kommerzielle Nutzung ohne Genehmigung.
